@@ -1,23 +1,52 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { PageHeader } from "@/components/eclipse/ui";
+import { today } from "@/lib/eclipse/dates";
+import { useI18n } from "@/lib/eclipse/i18n";
+import { useData } from "@/lib/eclipse/store";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "ECLIPSE — Command Center" },
+      { name: "description", content: "لوحتك الشخصية: يوميات، أرشيف، شطرنج، قائمة مشاهدة وأهداف." },
+      { property: "og:title", content: "ECLIPSE — Command Center" },
+      { property: "og:description", content: "لوحتك الشخصية: يوميات، أرشيف، شطرنج، قائمة مشاهدة وأهداف." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const { tr, fmtDay } = useI18n();
+  const d = useData();
+  const cards = [
+    { to: "/journal", name: "Inner World", n: d.journal.length, ar: "تدوينة", en: "entries" },
+    { to: "/archive", name: "The Archive", n: d.archive.length, ar: "نص محفوظ", en: "saved texts" },
+    { to: "/chess", name: "Strategy Room", n: d.games.length, ar: "ملاحظة مباراة", en: "game notes" },
+    { to: "/collection", name: "The Collection", n: d.collection.length, ar: "عنوان", en: "titles" },
+    { to: "/evolution", name: "Evolution", n: d.goals.length, ar: "هدف", en: "goals" },
+  ] as const;
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <>
+      <PageHeader
+        code="00 // COMMAND CENTER"
+        title={tr(`هلا ${d.settings.nickname || "بيك"}`, `Hello ${d.settings.nickname || "there"}`)}
+        subtitle={fmtDay(today(), { weekday: "long", day: "numeric", month: "long" })}
       />
-    </div>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {cards.map((c) => (
+          <li key={c.to}>
+            <Link to={c.to} className="panel block p-4 transition-colors hover:border-primary/40">
+              <p className="font-display text-sm">{c.name}</p>
+              <p className="mt-2 font-mono text-2xl text-primary">{c.n}</p>
+              <p className="text-xs text-muted-foreground">{tr(c.ar, c.en)}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
